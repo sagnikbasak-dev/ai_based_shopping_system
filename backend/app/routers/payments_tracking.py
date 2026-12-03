@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_roles
 from app.models.d1_users import User
+from app.models.d2_ai import UserInteraction
 from app.models.d3_catalog import Product
-from app.models.d4_orders import Order, OrderItem
+from app.models.d4_orders import Cart, CartItem, Order, OrderItem
 from app.models.d5_d6_external import DeliveryShipment, PaymentTransaction
 from app.schemas.orders import (
     PaymentSimulateRequest,
@@ -87,6 +88,32 @@ def simulate_or_retry_payment(
             product = db.query(Product).filter(Product.id == oi.product_id).first()
             if product:
                 product.stock_quantity -= oi.quantity
+                if product.stock_quantity <= product.low_stock_threshold:
+                    log_notification(
+                        db,
+                        user_id=product.seller_id,
+                        channel="push",
+                        event_type="low_stock_alert",
+                        title=f"Low Stock Alert: {product.title}",
+                        message=f"Stock dropped to {product.stock_quantity} after order {order.order_number}.",
+                        metadata={"product_id": product.id, "stock": product.stock_quantity},
+                    )
+                if current_user.personalization_consent:
+                    db.add(
+                        UserInteraction(
+                            user_id=current_user.id,
+                            product_id=product.id,
+                            event_type="purchase",
+                            weight=5.0,
+                        )
+                    )
+        cart = db.query(Cart).filter(Cart.user_id == current_user.id).first()
+        if cart:
+            ordered_pids = [oi.product_id for oi in order.items]
+            if ordered_pids:
+                db.query(CartItem).filter(
+                    CartItem.cart_id == cart.id, CartItem.product_id.in_(ordered_pids)
+                ).delete(synchronize_session=False)
         order.order_status = "confirmed"
         existing_ship = db.query(DeliveryShipment).filter(DeliveryShipment.order_id == order.id).first()
         if not existing_ship:

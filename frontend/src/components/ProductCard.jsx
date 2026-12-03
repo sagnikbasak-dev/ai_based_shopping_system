@@ -2,6 +2,12 @@ import React from "react";
 import { GitCompare, Heart, ShoppingCart, Sparkles, Star } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
+const FALLBACK_IMG =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="22">ShopAI Product</text></svg>'
+  );
+
 export function ProductCard({ product, reason = null, strategy = null }) {
   const { navigate, addToCart, toggleWishlist, wishlist, compareIds, toggleCompare, t } = useApp();
 
@@ -21,6 +27,10 @@ export function ProductCard({ product, reason = null, strategy = null }) {
           <img
             src={product.image_url}
             alt={product.title}
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = FALLBACK_IMG;
+            }}
             className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
           />
         </button>

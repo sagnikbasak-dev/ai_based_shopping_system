@@ -1,10 +1,10 @@
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import Base, UTCDateTime
 
 
 def utcnow() -> datetime:
@@ -26,8 +26,8 @@ class PaymentTransaction(Base):
     status: Mapped[str] = mapped_column(String(30), default="initiated")
     masked_instrument: Mapped[str] = mapped_column(String(80), nullable=False)
     gateway_response_json: Mapped[dict] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
 
 class DeliveryShipment(Base):
@@ -41,8 +41,8 @@ class DeliveryShipment(Base):
     tracking_number: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     current_status: Mapped[str] = mapped_column(String(40), default="label_created")
     current_hub: Mapped[str] = mapped_column(String(120), default="Kolkata Fulfillment Hub")
-    estimated_delivery: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    estimated_delivery: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
     events: Mapped[List["DeliveryTrackingEvent"]] = relationship(
         back_populates="shipment", cascade="all, delete-orphan", order_by="DeliveryTrackingEvent.event_time"
@@ -61,6 +61,6 @@ class DeliveryTrackingEvent(Base):
     status: Mapped[str] = mapped_column(String(40), nullable=False)
     location: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    event_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    event_time: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     shipment: Mapped["DeliveryShipment"] = relationship(back_populates="events")

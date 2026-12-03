@@ -640,46 +640,70 @@ export function CheckoutPage() {
         </div>
 
         {/* Summary & Place Order */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 h-fit shadow-sm space-y-4">
-          <h2 className="text-base font-bold text-slate-900">Order Review</h2>
-          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-            {items.map((it) => (
-              <div key={it.id} className="flex justify-between text-xs text-slate-700 gap-2">
-                <span className="truncate">
-                  {it.title} × {it.quantity}
-                </span>
-                <span className="font-semibold shrink-0">₹{it.line_subtotal.toLocaleString("en-IN")}</span>
+        {(() => {
+          const subtotal = cart?.subtotal || 0;
+          const tax = cart?.estimated_tax || 0;
+          const shipping = cart?.shipping_fee || 0;
+          const matchedOffer = offers.find(
+            (o) => o.promo_code && o.promo_code.toUpperCase() === promoCode.trim().toUpperCase()
+          );
+          let estDiscount = 0;
+          if (matchedOffer && subtotal >= (matchedOffer.min_order_amount || 0)) {
+            estDiscount =
+              matchedOffer.discount_type === "percent"
+                ? Math.round(subtotal * (matchedOffer.discount_value / 100) * 100) / 100
+                : Math.min(matchedOffer.discount_value, subtotal);
+          }
+          const estTotal = Math.max(0, Math.round((subtotal - estDiscount + tax + shipping) * 100) / 100);
+          return (
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 h-fit shadow-sm space-y-4">
+              <h2 className="text-base font-bold text-slate-900">Order Review</h2>
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {items.map((it) => (
+                  <div key={it.id} className="flex justify-between text-xs text-slate-700 gap-2">
+                    <span className="truncate">
+                      {it.title} × {it.quantity}
+                    </span>
+                    <span className="font-semibold shrink-0">₹{it.line_subtotal.toLocaleString("en-IN")}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
 
-          <div className="border-t border-slate-200 pt-3 space-y-1.5 text-xs text-slate-600">
-            <div className="flex justify-between">
-              <span>Subtotal</span>
-              <span>₹{(cart?.subtotal || 0).toLocaleString("en-IN")}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Estimated GST</span>
-              <span>₹{(cart?.estimated_tax || 0).toLocaleString("en-IN")}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Shipping</span>
-              <span>{cart?.shipping_fee === 0 ? "FREE" : `₹${cart?.shipping_fee || 0}`}</span>
-            </div>
-            <div className="flex justify-between font-bold text-sm text-slate-900 pt-2 border-t border-slate-100">
-              <span>Estimated Total</span>
-              <span>₹{(cart?.estimated_total || 0).toLocaleString("en-IN")}</span>
-            </div>
-          </div>
+              <div className="border-t border-slate-200 pt-3 space-y-1.5 text-xs text-slate-600">
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span>₹{subtotal.toLocaleString("en-IN")}</span>
+                </div>
+                {estDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Estimated Promo ({matchedOffer.promo_code})</span>
+                    <span>-₹{estDiscount.toLocaleString("en-IN")}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span>Estimated GST</span>
+                  <span>₹{tax.toLocaleString("en-IN")}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Shipping</span>
+                  <span>{shipping === 0 ? "FREE" : `₹${shipping}`}</span>
+                </div>
+                <div className="flex justify-between font-bold text-sm text-slate-900 pt-2 border-t border-slate-100">
+                  <span>Estimated Total</span>
+                  <span>₹{estTotal.toLocaleString("en-IN")}</span>
+                </div>
+              </div>
 
-          <button
-            type="submit"
-            disabled={submitting || cart?.has_stock_issues || items.length === 0}
-            className="w-full py-3 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition disabled:bg-slate-200 disabled:text-slate-400"
-          >
-            {submitting ? "Processing Payment..." : t.placeOrder}
-          </button>
-        </div>
+              <button
+                type="submit"
+                disabled={submitting || cart?.has_stock_issues || items.length === 0}
+                className="w-full py-3 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition disabled:bg-slate-200 disabled:text-slate-400"
+              >
+                {submitting ? "Processing Payment..." : t.placeOrder}
+              </button>
+            </div>
+          );
+        })()}
       </form>
     </div>
   );

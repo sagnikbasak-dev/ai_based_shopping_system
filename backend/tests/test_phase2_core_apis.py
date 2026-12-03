@@ -417,8 +417,8 @@ def test_cart_stock_validation_and_checkout_payment_tracking_returns(client_and_
     assert refund_resp.json()["refund_status"] == "completed"
     assert client.get(f"/api/v1/payments/{failed_order_id}", headers=cust_h).json()["status"] == "refunded"
 
-    # 10. Non-returnable grocery item (product 3) via COD checkout -> delivery -> return rejected
-    client.delete(f"/api/v1/cart/items/{client.get('/api/v1/cart', headers=cust_h).json()['items'][0]['id']}", headers=cust_h)
+    # 10. Verify cart was cleared on retry, then test non-returnable grocery item (product 3) via COD
+    assert client.get("/api/v1/cart", headers=cust_h).json()["items"] == []
     client.post("/api/v1/cart/items", headers=cust_h, json={"product_id": 3, "quantity": 1})
     cod_checkout = client.post(
         "/api/v1/orders/checkout",

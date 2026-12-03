@@ -1,10 +1,10 @@
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
+from app.core.database import Base, UTCDateTime
 
 
 def utcnow() -> datetime:
@@ -23,7 +23,7 @@ class UserInteraction(Base):
     search_query: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
     weight: Mapped[float] = mapped_column(Float, default=1.0)
     metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
 
 
 class RecommendationLog(Base):
@@ -38,7 +38,7 @@ class RecommendationLog(Base):
     score: Mapped[float] = mapped_column(Float, nullable=False)
     reason: Mapped[str] = mapped_column(String(300), nullable=False)
     context: Mapped[str] = mapped_column(String(40), default="home")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
 class ChatSession(Base):
@@ -51,8 +51,8 @@ class ChatSession(Base):
     title: Mapped[str] = mapped_column(String(150), default="Shopping Assistant")
     language: Mapped[str] = mapped_column(String(5), default="en")
     escalated_to_human: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
     messages: Mapped[List["ChatMessage"]] = relationship(
         back_populates="session", cascade="all, delete-orphan", order_by="ChatMessage.created_at"
@@ -70,7 +70,7 @@ class ChatMessage(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     intent: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     suggested_product_ids_json: Mapped[list] = mapped_column(JSON, default=list)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     session: Mapped["ChatSession"] = relationship(back_populates="messages")
 
@@ -89,7 +89,7 @@ class DemandForecast(Base):
     restock_recommended: Mapped[bool] = mapped_column(Boolean, default=False)
     alert_level: Mapped[str] = mapped_column(String(30), default="normal")  # normal | low_stock | stockout_risk | surge_expected
     explanation: Mapped[str] = mapped_column(String(300), nullable=False)
-    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    generated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
 class FraudAndAuditLog(Base):
@@ -106,4 +106,4 @@ class FraudAndAuditLog(Base):
     severity: Mapped[str] = mapped_column(String(20), default="info", index=True)  # info | warning | alert
     details_json: Mapped[dict] = mapped_column(JSON, default=dict)
     is_resolved: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

@@ -89,6 +89,22 @@ From `backend/` with `.venv` activated:
 pytest -v
 ```
 
+### Single-Origin Production Mode & Cloud Deployment
+FastAPI automatically serves the built React SPA (`frontend/dist`) and auto-seeds SQLite on first boot (`AUTO_SEED=true`):
+
+```powershell
+cd frontend
+npm run build
+cd ..\backend
+.\.venv\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 8000
+```
+Open **`http://127.0.0.1:8000`** for the full-stack app (and `/docs` for Swagger UI).
+
+Cloud deployment files included:
+- **Render / Docker (Full-Stack Single Service)**: `Dockerfile` + `render.yaml`
+- **Procfile**: `backend/Procfile`
+- **Vercel (Optional Split Frontend)**: `frontend/vercel.json` (set `VITE_API_BASE_URL` to your backend URL)
+
 ---
 
 ## 3. Seeded Demo Accounts

@@ -117,6 +117,9 @@ def send_chat_message(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat session not found")
     _check_session_access(session, current_user)
 
+    if payload.language:
+        session.language = payload.language
+
     user_msg = ChatMessage(
         session_id=session.id,
         sender="user",

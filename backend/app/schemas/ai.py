@@ -62,6 +62,7 @@ class ChatSessionCreateRequest(BaseModel):
 
 class ChatMessageCreateRequest(BaseModel):
     content: str = Field(..., min_length=1, max_length=1000)
+    language: Optional[Literal["en", "hi", "bn"]] = None
     simulate_timeout: bool = False
 
 

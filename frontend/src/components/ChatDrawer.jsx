@@ -32,6 +32,7 @@ export function ChatDrawer() {
       const sid = await ensureSession();
       const res = await api.sendChatMessage(sid, {
         content: text,
+        language,
         simulate_timeout: simulateTimeout,
       });
       setMessages((prev) => [...prev, res.user_message, res.assistant_message]);
