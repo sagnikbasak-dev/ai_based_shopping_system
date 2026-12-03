@@ -1,4 +1,5 @@
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, List
@@ -10,6 +11,12 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 
+def _default_database_url() -> str:
+    if os.environ.get("VERCEL"):
+        return "sqlite:////tmp/shopping_system.db"
+    return f"sqlite:///{(BASE_DIR / 'data' / 'shopping_system.db').as_posix()}"
+
+
 class Settings(BaseSettings):
     """Application settings loaded from environment variables or .env."""
 
@@ -18,7 +25,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     AUTO_SEED: bool = True
     API_V1_PREFIX: str = "/api/v1"
-    DATABASE_URL: str = f"sqlite:///{(BASE_DIR / 'data' / 'shopping_system.db').as_posix()}"
+    DATABASE_URL: str = _default_database_url()
     SECRET_KEY: str = "dev-secret-change-in-production-ai-shop-2026"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     CORS_ORIGINS: Annotated[List[str], NoDecode] = [

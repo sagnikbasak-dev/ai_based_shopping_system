@@ -1,16 +1,20 @@
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Generator
 
 from sqlalchemy import DateTime, TypeDecorator, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.core.config import BASE_DIR, get_settings
+from app.core.config import get_settings
 
 
 settings = get_settings()
 
-# Ensure local SQLite data folder exists when using default local path.
-(BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
+# Ensure local SQLite directory exists only for the configured sqlite file path (avoids read-only /var/task writes on Vercel).
+if settings.DATABASE_URL.startswith("sqlite:///"):
+    raw_sqlite_path = settings.DATABASE_URL.replace("sqlite:///", "", 1)
+    if raw_sqlite_path and raw_sqlite_path != ":memory:":
+        Path(raw_sqlite_path).parent.mkdir(parents=True, exist_ok=True)
 
 connect_args = {"check_same_thread": False} if settings.DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(settings.DATABASE_URL, connect_args=connect_args, echo=False)
